@@ -1,0 +1,56 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+  --background: #f6f1ea;
+  --foreground: #1b1713;
+  --card: #fff8f4;
+  --card-foreground: #1b1713;
+  --popover: #ffffff;
+  --popover-foreground: #1b1713;
+  --primary: #d65b17;
+  --primary-foreground: #fff8f3;
+  --secondary: #efe7df;
+  --secondary-foreground: #1b1713;
+  --muted: #f0e8e1;
+  --muted-foreground: #6f6357;
+  --accent: #efe5dc;
+  --accent-foreground: #1b1713;
+  --destructive: #e15430;
+  --destructive-foreground: #fff5f1;
+  --border: rgba(27, 23, 19, 0.11);
+  --input: rgba(27, 23, 19, 0.04);
+  --ring: rgba(214, 91, 23, 0.26);
+  --font-sans: "SpaceGrotesk_400Regular";
+  --font-mono: "SpaceMono_400Regular";
+  --font-brand: "Sora_700Bold";
+}
+
+.dark {
+  --background: #080808;
+  --foreground: #efebe5;
+  --card: #101111;
+  --card-foreground: #efebe5;
+  --popover: #131415;
+  --popover-foreground: #efebe5;
+  --primary: #ff6d2d;
+  --primary-foreground: #fff8f4;
+  --secondary: #151616;
+  --secondary-foreground: #efebe5;
+  --muted: #111111;
+  --muted-foreground: #a59d93;
+  --accent: #191a1a;
+  --accent-foreground: #fff4e8;
+  --destructive: #e15430;
+  --destructive-foreground: #fff5f1;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.03);
+  --ring: rgba(255, 109, 45, 0.32);
+}
+
+body {
+  background-color: #080808;
+  color: #efebe5;
+}
