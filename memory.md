@@ -156,3 +156,10 @@ These are intended to serve as the base for future screens so the app remains vi
 - Removed the directional icon from the fixed `Get Started` button and tightened its right offset so it sits closer to the frame
 - Refined the floating bottom bar selector with more inset spacing, slightly smaller active text, and a subtler third glitch color
 - Added short staged page-enter delays to the home, login, and signup content so screen transitions feel more deliberate without delaying the first action
+
+### `2026-06-16T21:07:58Z`
+
+- Added delayed fragment switching on the home screen so the bottom bar highlight and content swap feel more intentional when moving between `Home`, `Library`, `Wallet`, and `Profile`
+- Smoothed fragment handoff by keeping the staged content entrance while letting the outgoing fragment exit as a single block instead of hard-swapping each section immediately
+- Reduced the fixed `Get Started` button right inset to `12dp`
+- Hid the fixed `Get Started` button on the `Profile` fragment so the identity view reads cleaner

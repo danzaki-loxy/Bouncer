@@ -175,20 +175,25 @@ const TAB_ITEMS = [
   { key: "profile" as const, label: "Profile", icon: UserRound },
 ];
 
-const CONTENT_EASE = {
-  duration: 180,
+const TRANSITION = {
+  barDelay: 100,
+  contentEnter: 220,
+  contentExit: 150,
+  contentSwapDelay: 150,
 };
 
 const TIMING = {
-  hero: 60,
-  panel: 140,
-  stats: 220,
-  footer: 300,
+  hero: 80,
+  panel: 170,
+  stats: 260,
+  footer: 340,
 } as const;
 
 export default function HomeScreen() {
   const reduceMotion = useReducedMotion();
   const [activeKey, setActiveKey] = useState<HomeFragmentKey>("home");
+  const [navKey, setNavKey] = useState<HomeFragmentKey>("home");
+  const [targetKey, setTargetKey] = useState<HomeFragmentKey>("home");
   const [barWidth, setBarWidth] = useState(0);
 
   const activeFragment = useMemo(
@@ -196,16 +201,37 @@ export default function HomeScreen() {
     [activeKey],
   );
 
-  const activeIndex = TAB_ORDER.indexOf(activeKey);
+  const activeIndex = TAB_ORDER.indexOf(navKey);
   const indicatorIndex = useSharedValue(activeIndex);
   const glitchOffset = useSharedValue(0);
   const segmentWidth = barWidth > 0 ? barWidth / TAB_ITEMS.length : 0;
-  const enterDuration = reduceMotion ? 0 : CONTENT_EASE.duration;
-  const exitDuration = reduceMotion ? 0 : 120;
+  const enterDuration = reduceMotion ? 0 : TRANSITION.contentEnter;
+  const exitDuration = reduceMotion ? 0 : TRANSITION.contentExit;
   const heroDelay = reduceMotion ? 0 : TIMING.hero;
   const panelDelay = reduceMotion ? 0 : TIMING.panel;
   const statsDelay = reduceMotion ? 0 : TIMING.stats;
   const footerDelay = reduceMotion ? 0 : TIMING.footer;
+  const showGetStarted = activeKey !== "profile";
+
+  useEffect(() => {
+    if (reduceMotion) {
+      setNavKey(targetKey);
+      setActiveKey(targetKey);
+      return;
+    }
+
+    const navTimer = setTimeout(() => {
+      setNavKey(targetKey);
+    }, TRANSITION.barDelay);
+    const contentTimer = setTimeout(() => {
+      setActiveKey(targetKey);
+    }, TRANSITION.contentSwapDelay);
+
+    return () => {
+      clearTimeout(navTimer);
+      clearTimeout(contentTimer);
+    };
+  }, [reduceMotion, targetKey]);
 
   useEffect(() => {
     indicatorIndex.value = reduceMotion
@@ -244,43 +270,49 @@ export default function HomeScreen() {
   }));
 
   function handleTabPress(nextKey: HomeFragmentKey) {
-    if (nextKey === activeKey) {
+    if (nextKey === targetKey) {
       return;
     }
 
     Haptics.selectionAsync().catch(() => {});
-    setActiveKey(nextKey);
+    setTargetKey(nextKey);
   }
 
   return (
     <ScreenShell>
       <View className="flex-1">
-        <View style={{ pointerEvents: "box-none", position: "absolute", right: 16, top: 8, zIndex: 20 }}>
-          <Link href="/login" asChild>
-            <Pressable accessibilityHint="Open the Bounce login page" accessibilityRole="button">
-              {({ pressed }) => (
-                <BlurView intensity={32} tint="dark" style={{ borderRadius: bounceTheme.radius, overflow: "hidden" }}>
-                  <View
-                    className="min-h-11 flex-row items-center border border-primary px-4"
-                    style={{
-                      backgroundColor: bounceTheme.colors.primarySoft,
-                      borderRadius: bounceTheme.radius,
-                      boxShadow: `0px 10px 22px ${bounceTheme.colors.primarySoft}`,
-                      elevation: 12,
-                      minHeight: 44,
-                      opacity: pressed ? 0.92 : 1,
-                      transform: [{ translateY: pressed ? 1 : 0 }],
-                    }}
-                  >
-                    <Text className="font-medium text-[12px] uppercase tracking-[0.18em] text-foreground">
-                      Get Started
-                    </Text>
-                  </View>
-                </BlurView>
-              )}
-            </Pressable>
-          </Link>
-        </View>
+        {showGetStarted ? (
+          <Animated.View
+            entering={FadeInDown.duration(enterDuration).delay(heroDelay).reduceMotion(ReduceMotion.System)}
+            exiting={FadeOutUp.duration(exitDuration).reduceMotion(ReduceMotion.System)}
+            style={{ pointerEvents: "box-none", position: "absolute", right: 12, top: 8, zIndex: 20 }}
+          >
+            <Link href="/login" asChild>
+              <Pressable accessibilityHint="Open the Bounce login page" accessibilityRole="button">
+                {({ pressed }) => (
+                  <BlurView intensity={32} tint="dark" style={{ borderRadius: bounceTheme.radius, overflow: "hidden" }}>
+                    <View
+                      className="min-h-11 flex-row items-center border border-primary px-4"
+                      style={{
+                        backgroundColor: bounceTheme.colors.primarySoft,
+                        borderRadius: bounceTheme.radius,
+                        boxShadow: `0px 10px 22px ${bounceTheme.colors.primarySoft}`,
+                        elevation: 12,
+                        minHeight: 44,
+                        opacity: pressed ? 0.92 : 1,
+                        transform: [{ translateY: pressed ? 1 : 0 }],
+                      }}
+                    >
+                      <Text className="font-medium text-[12px] uppercase tracking-[0.18em] text-foreground">
+                        Get Started
+                      </Text>
+                    </View>
+                  </BlurView>
+                )}
+              </Pressable>
+            </Link>
+          </Animated.View>
+        ) : null}
 
         <ScrollView
           bounces={false}
@@ -289,128 +321,118 @@ export default function HomeScreen() {
         >
           <LogoMark />
 
-          <View className="mt-10 gap-8">
-            <View className="self-start border border-border bg-card/95 px-3 py-2" style={{ borderRadius: bounceTheme.radius }}>
-              <Text className="font-body text-[11px] uppercase tracking-[0.24em] text-primary">{activeFragment.kicker}</Text>
+          <Animated.View key={activeFragment.key} exiting={FadeOutUp.duration(exitDuration).reduceMotion(ReduceMotion.System)}>
+            <View className="mt-10 gap-8">
+              <View className="self-start border border-border bg-card/95 px-3 py-2" style={{ borderRadius: bounceTheme.radius }}>
+                <Text className="font-body text-[11px] uppercase tracking-[0.24em] text-primary">{activeFragment.kicker}</Text>
+              </View>
+
+              <Animated.View
+                entering={FadeInDown.duration(enterDuration).delay(heroDelay).reduceMotion(ReduceMotion.System)}
+                className="gap-4"
+              >
+                <Text className="max-w-[342px] font-heading text-[42px] leading-[46px] text-foreground">
+                  {activeFragment.title}
+                </Text>
+                <Text className="max-w-[338px] font-body text-[16px] leading-7 text-muted-foreground">
+                  {activeFragment.body}
+                </Text>
+
+                <View className="flex-row flex-wrap gap-3">
+                  {activeFragment.chips.map((chip, index) => {
+                    const Icon = index === 0 ? Radio : index === 1 ? Play : Sparkles;
+
+                    return (
+                      <View
+                        className="flex-row items-center gap-2 border border-border bg-card px-3 py-2"
+                        key={chip}
+                        style={{ borderRadius: bounceTheme.radius }}
+                      >
+                        <Icon
+                          color={bounceTheme.colors.primary}
+                          fill={index === 1 ? bounceTheme.colors.primary : "transparent"}
+                          size={14}
+                          strokeWidth={2.2}
+                        />
+                        <Text className="font-medium text-[12px] uppercase tracking-[0.18em] text-foreground">{chip}</Text>
+                      </View>
+                    );
+                  })}
+                </View>
+              </Animated.View>
             </View>
 
-            <Animated.View
-              key={`${activeFragment.key}-hero`}
-              entering={FadeInDown.duration(enterDuration).delay(heroDelay).reduceMotion(ReduceMotion.System)}
-              exiting={FadeOutUp.duration(exitDuration).reduceMotion(ReduceMotion.System)}
-              className="gap-4"
-            >
-              <Text className="max-w-[342px] font-heading text-[42px] leading-[46px] text-foreground">
-                {activeFragment.title}
-              </Text>
-              <Text className="max-w-[338px] font-body text-[16px] leading-7 text-muted-foreground">
-                {activeFragment.body}
-              </Text>
+            <Animated.View entering={FadeInDown.duration(enterDuration).delay(panelDelay).reduceMotion(ReduceMotion.System)}>
+              <Card className="mt-10 gap-5 overflow-hidden">
+                <View className="flex-row items-start justify-between gap-4">
+                  <View className="flex-1 gap-3">
+                    <Text className="font-body text-[11px] uppercase tracking-[0.24em] text-primary">{activeFragment.panelLabel}</Text>
+                    <Text className="font-heading text-[29px] leading-[33px] text-foreground">{activeFragment.panelTitle}</Text>
+                    <Text className="font-body text-[14px] leading-6 text-muted-foreground">{activeFragment.panelBody}</Text>
+                  </View>
 
-              <View className="flex-row flex-wrap gap-3">
-                {activeFragment.chips.map((chip, index) => {
-                  const Icon = index === 0 ? Radio : index === 1 ? Play : Sparkles;
-
-                  return (
-                    <View
-                      className="flex-row items-center gap-2 border border-border bg-card px-3 py-2"
-                      key={chip}
-                      style={{ borderRadius: bounceTheme.radius }}
-                    >
-                      <Icon
-                        color={bounceTheme.colors.primary}
-                        fill={index === 1 ? bounceTheme.colors.primary : "transparent"}
-                        size={14}
-                        strokeWidth={2.2}
-                      />
-                      <Text className="font-medium text-[12px] uppercase tracking-[0.18em] text-foreground">{chip}</Text>
-                    </View>
-                  );
-                })}
-              </View>
-            </Animated.View>
-          </View>
-
-          <Animated.View
-            key={`${activeFragment.key}-panel`}
-            entering={FadeInDown.duration(enterDuration).delay(panelDelay).reduceMotion(ReduceMotion.System)}
-            exiting={FadeOutUp.duration(exitDuration).reduceMotion(ReduceMotion.System)}
-          >
-            <Card className="mt-10 gap-5 overflow-hidden">
-              <View className="flex-row items-start justify-between gap-4">
-                <View className="flex-1 gap-3">
-                  <Text className="font-body text-[11px] uppercase tracking-[0.24em] text-primary">{activeFragment.panelLabel}</Text>
-                  <Text className="font-heading text-[29px] leading-[33px] text-foreground">{activeFragment.panelTitle}</Text>
-                  <Text className="font-body text-[14px] leading-6 text-muted-foreground">{activeFragment.panelBody}</Text>
-                </View>
-
-                <View className="min-w-[120px] items-end">
-                  <Text className="font-body text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
-                    {activeFragment.panelMetricLabel}
-                  </Text>
-                  <Text className="font-mono text-[28px] text-foreground">{activeFragment.panelMetricValue}</Text>
-                  <Text className="mt-1 font-body text-[12px] text-muted-foreground">{activeFragment.panelMetricHint}</Text>
-                </View>
-              </View>
-
-              <View className="border border-border bg-background px-4 py-4" style={{ borderRadius: bounceTheme.radius }}>
-                <View className="flex-row items-center justify-between">
-                  <View className="flex-row items-center gap-2">
-                    <View className="h-2.5 w-2.5 bg-primary" style={{ borderRadius: 999 }} />
-                    <Text className="font-body text-[12px] uppercase tracking-[0.18em] text-foreground">
-                      {activeFragment.label} fragment
+                  <View className="min-w-[120px] items-end">
+                    <Text className="font-body text-[11px] uppercase tracking-[0.22em] text-muted-foreground">
+                      {activeFragment.panelMetricLabel}
                     </Text>
+                    <Text className="font-mono text-[28px] text-foreground">{activeFragment.panelMetricValue}</Text>
+                    <Text className="mt-1 font-body text-[12px] text-muted-foreground">{activeFragment.panelMetricHint}</Text>
                   </View>
-                  <Text className="font-body text-[12px] text-muted-foreground">smooth transition</Text>
                 </View>
 
-                <View
-                  className="mt-6 h-40 border border-border px-4 py-4"
-                  style={{ backgroundColor: bounceTheme.colors.cardStrong, borderRadius: bounceTheme.radius }}
-                >
-                  <Text className="font-body text-[11px] uppercase tracking-[0.22em] text-primary">
-                    {activeFragment.signalLabel}
-                  </Text>
-                  <Text className="mt-4 max-w-[236px] font-heading text-[24px] leading-[29px] text-foreground">
-                    {activeFragment.signalValue}
-                  </Text>
+                <View className="border border-border bg-background px-4 py-4" style={{ borderRadius: bounceTheme.radius }}>
+                  <View className="flex-row items-center justify-between">
+                    <View className="flex-row items-center gap-2">
+                      <View className="h-2.5 w-2.5 bg-primary" style={{ borderRadius: 999 }} />
+                      <Text className="font-body text-[12px] uppercase tracking-[0.18em] text-foreground">
+                        {activeFragment.label} fragment
+                      </Text>
+                    </View>
+                    <Text className="font-body text-[12px] text-muted-foreground">smooth transition</Text>
+                  </View>
 
-                  <View className="mt-auto gap-2">
-                    <View className="h-px bg-border" />
-                    <View className="h-1 bg-card">
-                      <View className="h-1 bg-primary" style={{ width: activeFragment.signalWidth }} />
+                  <View
+                    className="mt-6 h-40 border border-border px-4 py-4"
+                    style={{ backgroundColor: bounceTheme.colors.cardStrong, borderRadius: bounceTheme.radius }}
+                  >
+                    <Text className="font-body text-[11px] uppercase tracking-[0.22em] text-primary">
+                      {activeFragment.signalLabel}
+                    </Text>
+                    <Text className="mt-4 max-w-[236px] font-heading text-[24px] leading-[29px] text-foreground">
+                      {activeFragment.signalValue}
+                    </Text>
+
+                    <View className="mt-auto gap-2">
+                      <View className="h-px bg-border" />
+                      <View className="h-1 bg-card">
+                        <View className="h-1 bg-primary" style={{ width: activeFragment.signalWidth }} />
+                      </View>
                     </View>
                   </View>
                 </View>
-              </View>
-            </Card>
-          </Animated.View>
-
-          <Animated.View
-            key={`${activeFragment.key}-stats`}
-            entering={FadeInDown.duration(enterDuration).delay(statsDelay).reduceMotion(ReduceMotion.System)}
-            exiting={FadeOutUp.duration(exitDuration).reduceMotion(ReduceMotion.System)}
-            className="mt-8 gap-3"
-          >
-            {activeFragment.stats.map((item) => (
-              <Card className="gap-2" key={item.label}>
-                <Text className="font-body text-[11px] uppercase tracking-[0.24em] text-muted-foreground">{item.label}</Text>
-                <Text className="font-heading text-[24px] leading-[28px] text-foreground">{item.value}</Text>
-                <Text className="font-body text-[14px] leading-6 text-muted-foreground">{item.hint}</Text>
               </Card>
-            ))}
-          </Animated.View>
+            </Animated.View>
 
-          <Animated.View
-            key={`${activeFragment.key}-footer`}
-            entering={FadeInDown.duration(enterDuration).delay(footerDelay).reduceMotion(ReduceMotion.System)}
-            exiting={FadeOutUp.duration(exitDuration).reduceMotion(ReduceMotion.System)}
-          >
-            <Card className="mt-6 gap-4 border-primary/35">
-              <Text className="font-body text-[11px] uppercase tracking-[0.24em] text-primary">{activeFragment.footerLabel}</Text>
-              <Text className="font-heading text-[26px] leading-[30px] text-foreground">{activeFragment.footerTitle}</Text>
-              <Text className="font-body text-[14px] leading-6 text-muted-foreground">{activeFragment.footerBody}</Text>
-            </Card>
+            <Animated.View
+              entering={FadeInDown.duration(enterDuration).delay(statsDelay).reduceMotion(ReduceMotion.System)}
+              className="mt-8 gap-3"
+            >
+              {activeFragment.stats.map((item) => (
+                <Card className="gap-2" key={item.label}>
+                  <Text className="font-body text-[11px] uppercase tracking-[0.24em] text-muted-foreground">{item.label}</Text>
+                  <Text className="font-heading text-[24px] leading-[28px] text-foreground">{item.value}</Text>
+                  <Text className="font-body text-[14px] leading-6 text-muted-foreground">{item.hint}</Text>
+                </Card>
+              ))}
+            </Animated.View>
+
+            <Animated.View entering={FadeInDown.duration(enterDuration).delay(footerDelay).reduceMotion(ReduceMotion.System)}>
+              <Card className="mt-6 gap-4 border-primary/35">
+                <Text className="font-body text-[11px] uppercase tracking-[0.24em] text-primary">{activeFragment.footerLabel}</Text>
+                <Text className="font-heading text-[26px] leading-[30px] text-foreground">{activeFragment.footerTitle}</Text>
+                <Text className="font-body text-[14px] leading-6 text-muted-foreground">{activeFragment.footerBody}</Text>
+              </Card>
+            </Animated.View>
           </Animated.View>
         </ScrollView>
 
@@ -498,7 +520,7 @@ export default function HomeScreen() {
 
               <View className="flex-row">
                 {TAB_ITEMS.map(({ icon: Icon, key, label }) => {
-                  const isActive = key === activeKey;
+                  const isActive = key === navKey;
 
                   return (
                     <Pressable
